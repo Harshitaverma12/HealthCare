@@ -1,0 +1,7 @@
+{
+  "name": "SwiftLife: Emergency Dispatch & Routing",
+  "description": "A real-time emergency response system that optimizes ambulance routes using AI and live traffic data to ensure patients reach hospitals as quickly as possible.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}

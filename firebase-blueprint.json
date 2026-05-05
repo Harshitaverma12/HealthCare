@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "Emergency": {
+      "title": "Emergency",
+      "description": "Represents an active accident or emergency call.",
+      "type": "object",
+      "properties": {
+        "location": {
+          "type": "string",
+          "description": "The address or coordinates of the accident."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "dispatched", "en-route", "arrived", "completed"],
+          "description": "Current status of the emergency response."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "ambulanceId": {
+          "type": "string",
+          "description": "The ID of the assigned ambulance."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the emergency was reported."
+        },
+        "description": {
+          "type": "string",
+          "description": "Details about the accident."
+        },
+        "patientName": {
+          "type": "string",
+          "description": "Name of the patient if known."
+        },
+        "hospitalName": {
+          "type": "string"
+        },
+        "patientUid": {
+          "type": "string"
+        }
+      },
+      "required": ["location", "status", "severity", "createdAt"]
+    },
+    "Ambulance": {
+      "title": "Ambulance",
+      "description": "Represents an ambulance vehicle and its current state.",
+      "type": "object",
+      "properties": {
+        "driverId": {
+          "type": "string",
+          "description": "The UID of the driver."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "busy", "offline"],
+          "description": "Availability of the ambulance."
+        },
+        "currentLocation": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "lastUpdated": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["driverId", "status"]
+    }
+  },
+  "firestore": {
+    "/emergencies/{emergencyId}": {
+      "schema": "Emergency",
+      "description": "Active emergency records."
+    },
+    "/ambulances/{ambulanceId}": {
+      "schema": "Ambulance",
+      "description": "Ambulance status and location tracking."
+    }
+  }
+}

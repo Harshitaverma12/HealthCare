@@ -1,0 +1,86 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: emergencies
+// Document ID: auto-generated
+// Fields:
+//   - location: string (required) - Accident location
+//   - status: string (required) - ['pending', 'dispatched', 'en-route', 'arrived', 'completed']
+//   - ambulanceId: string (optional) - Assigned ambulance
+//   - createdAt: timestamp (required) - Creation time
+//   - description: string (optional) - Details
+//   - patientName: string (optional) - Patient name
+//
+// Collection: ambulances
+// Document ID: ambulanceId (or driver UID)
+// Fields:
+//   - driverId: string (required) - UID of the driver
+//   - status: string (required) - ['available', 'busy', 'offline']
+//   - currentLocation: map (optional) - { lat: number, lng: number }
+//   - lastUpdated: timestamp (optional) - Last location update
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+          (request.auth.token.email == "harshitaverma0526@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidEmergency(data) {
+      return data.location is string && data.location.size() > 0 && data.location.size() < 500 &&
+             data.status in ['pending', 'dispatched', 'en-route', 'arrived', 'completed'] &&
+             data.severity in ['low', 'medium', 'high', 'critical'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidAmbulance(data) {
+      return data.driverId is string &&
+             data.status in ['available', 'busy', 'offline'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /emergencies/{emergencyId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidEmergency(request.resource.data);
+      allow update: if isAuthenticated() && isValidEmergency(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /ambulances/{ambulanceId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidAmbulance(request.resource.data) && (isOwner(request.resource.data.driverId) || isAdmin());
+      allow update: if isAuthenticated() && isValidAmbulance(request.resource.data) && (isOwner(resource.data.driverId) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+  }
+}
